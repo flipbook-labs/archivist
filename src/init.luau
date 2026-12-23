@@ -91,11 +91,13 @@ local function resolveConfig(options: CreateLoggerOptions?): createLogger.Logger
 	local sinks
 	if options and options.sinks then
 		sinks = options.sinks
-	else
+	elseif options and options.middleware then
 		local formatter = createPrettyFormatter(platform, {
-			middleware = if options then options.middleware else nil,
+			middleware = options.middleware,
 		})
 		sinks = { createConsoleSink(platform, { formatter = formatter }) }
+	else
+		sinks = { createConsoleSink(platform) }
 	end
 
 	return {

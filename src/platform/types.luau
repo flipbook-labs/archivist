@@ -58,6 +58,18 @@ export type Platform = {
 	-- Opens `path` for appending (creating it if absent). Absent on runtimes
 	-- with no filesystem (Roblox), so capability-probe before use.
 	openAppendable: ((path: string) -> AppendHandle)?,
+	-- Writes one record through the runtime's native structured logger, such as
+	-- Roblox `LogService:GetLogger`. `name` is a slash-separated logger path,
+	-- and `message` is already rendered without duplicating `fields`. Absent on
+	-- runtimes without a structured console, so capability-probe before use.
+	-- Returns false if the runtime fails or rejects the call, so callers can
+	-- fall back to `write` or `warn`.
+	writeStructured: ((
+		level: LogLevel,
+		name: string,
+		message: string,
+		fields: { [string]: unknown }?
+	) -> boolean)?,
 }
 
 return {}

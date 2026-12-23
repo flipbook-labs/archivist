@@ -1,12 +1,15 @@
 --[[
 	Roblox implementation of the `Platform` seam.
 
-	Uses only Roblox globals (`print`, `warn`, `task`, `os.time`). The Roblox
-	build swaps this in for `platform/init.luau`; see `.lute/build.luau`.
+	Uses Roblox services and globals (`LogService`, `HttpService`, `print`,
+	`warn`, `task`, `os.time`). The Roblox build swaps this in for
+	`platform/init.luau`; see `.lute/build.luau`.
 ]]
 
 local HttpService = game:GetService("HttpService")
+local LogService = game:GetService("LogService")
 
+local createLogServiceWriter = require("@root/platform/createLogServiceWriter")
 local types = require("@root/platform/types")
 
 -- `holdForFlush` is called once per batch window but `game:BindToClose` has no
@@ -21,6 +24,39 @@ end
 local function jsonEncode(value: any): string
 	return HttpService:JSONEncode(value)
 end
+
+local function wrapLogger(logger: Logger): createLogServiceWriter.NativeLogger
+	return {
+		getLogger = function(name: string)
+			return wrapLogger(logger:GetLogger(name))
+		end,
+		output = function(message: string, context: { [string]: unknown }?)
+			logger:Output(message, context)
+		end,
+		info = function(message: string, context: { [string]: unknown }?)
+			logger:Info(message, context)
+		end,
+		warn = function(message: string, context: { [string]: unknown }?)
+			logger:Warn(message, context)
+		end,
+		err = function(message: string, context: { [string]: unknown }?)
+			logger:Error(message, context)
+		end,
+	}
+end
+
+-- Indexing an absent method on a Roblox Instance throws, so probe with `pcall`.
+-- Older Roblox builds without `LogService:GetLogger` leave `writeStructured` nil.
+local hasGetLogger, getLoggerMethod = pcall(function()
+	return LogService.GetLogger
+end)
+
+local writeStructured: createLogServiceWriter.StructuredWriter? = if hasGetLogger
+		and type(getLoggerMethod) == "function"
+	then createLogServiceWriter(function(name: string)
+		return wrapLogger(LogService:GetLogger(name))
+	end)
+	else nil
 
 local platform: types.Platform = {
 	write = function(line)
@@ -74,6 +110,7 @@ local platform: types.Platform = {
 
 		return function() end
 	end,
+	writeStructured = writeStructured,
 }
 
 return platform
