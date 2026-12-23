@@ -2,17 +2,7 @@ local expect = require("@std/test/assert")
 local test = require("@std/test")
 
 local LogLevel = require("@root/core/LogLevel")
-local LogRecord = require("@root/core/LogRecord")
 local createTransportSink = require("@root/sinks/createTransportSink")
-
-local function record(message: any): LogRecord.LogRecord
-	return {
-		timestamp = 0,
-		level = LogLevel.Info,
-		name = "test",
-		args = table.pack(message),
-	}
-end
 
 test.suite("TransportSink", function(suite)
 	suite:case("buffers below batchSize without sending", function()
@@ -24,8 +14,22 @@ test.suite("TransportSink", function(suite)
 			end,
 		})
 
-		sink.write({ record(1) })
-		sink.write({ record(2) })
+		sink.write({
+			{
+				timestamp = 0,
+				level = LogLevel.Info,
+				name = "test",
+				args = table.pack(1),
+			},
+		})
+		sink.write({
+			{
+				timestamp = 0,
+				level = LogLevel.Info,
+				name = "test",
+				args = table.pack(2),
+			},
+		})
 
 		expect.eq(#sends, 0)
 	end)
@@ -39,8 +43,28 @@ test.suite("TransportSink", function(suite)
 			end,
 		})
 
-		sink.write({ record(1) })
-		sink.write({ record(2), record(3) })
+		sink.write({
+			{
+				timestamp = 0,
+				level = LogLevel.Info,
+				name = "test",
+				args = table.pack(1),
+			},
+		})
+		sink.write({
+			{
+				timestamp = 0,
+				level = LogLevel.Info,
+				name = "test",
+				args = table.pack(2),
+			},
+			{
+				timestamp = 0,
+				level = LogLevel.Info,
+				name = "test",
+				args = table.pack(3),
+			},
+		})
 
 		expect.eq(#sends, 1)
 		expect.eq(#sends[1], 3)
@@ -57,7 +81,14 @@ test.suite("TransportSink", function(suite)
 			end,
 		})
 
-		sink.write({ record("pending") })
+		sink.write({
+			{
+				timestamp = 0,
+				level = LogLevel.Info,
+				name = "test",
+				args = table.pack("pending"),
+			},
+		})
 		assert(sink.flush, "TransportSink should expose flush")
 		sink.flush()
 
@@ -78,8 +109,34 @@ test.suite("TransportSink", function(suite)
 			end,
 		})
 
-		sink.write({ record(1), record(2) })
-		sink.write({ record(3), record(4) })
+		sink.write({
+			{
+				timestamp = 0,
+				level = LogLevel.Info,
+				name = "test",
+				args = table.pack(1),
+			},
+			{
+				timestamp = 0,
+				level = LogLevel.Info,
+				name = "test",
+				args = table.pack(2),
+			},
+		})
+		sink.write({
+			{
+				timestamp = 0,
+				level = LogLevel.Info,
+				name = "test",
+				args = table.pack(3),
+			},
+			{
+				timestamp = 0,
+				level = LogLevel.Info,
+				name = "test",
+				args = table.pack(4),
+			},
+		})
 
 		expect.eq(#sends, 2)
 		expect.eq(sends[2][1].args[1], 3)

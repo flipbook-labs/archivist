@@ -22,11 +22,11 @@ type LogModeT = LogMode.LogMode
 type SinkT = Sink.Sink
 
 export type Logger = {
-	trace: (...any) -> (),
-	debug: (...any) -> (),
-	info: (...any) -> (),
-	warn: (...any) -> (),
-	err: (...any) -> (),
+	trace: (...unknown) -> (),
+	debug: (...unknown) -> (),
+	info: (...unknown) -> (),
+	warn: (...unknown) -> (),
+	err: (...unknown) -> (),
 
 	getLevel: () -> LogLevelT,
 	setLevel: (level: LogLevelT) -> (),
@@ -63,9 +63,8 @@ local function createLogger(
 	local currentMode = config.mode
 	-- Copied so `addSink`/`removeSink` never mutate a caller's (or parent's) table.
 	local sinks = table.clone(config.sinks)
-	local fields = config.fields
 
-	local function emit(recordLevel: LogLevelT, ...: any)
+	local function emit(recordLevel: LogLevelT, ...: unknown)
 		if not LogLevel.shouldLog(currentLevel, recordLevel) then
 			return
 		end
@@ -75,7 +74,7 @@ local function createLogger(
 			level = recordLevel,
 			name = name,
 			args = table.pack(...),
-			fields = fields,
+			fields = config.fields,
 		}
 
 		dispatcher.dispatch(sinks, record, currentMode)
@@ -121,9 +120,9 @@ local function createLogger(
 		end,
 
 		child = function(childName, childFields)
-			local mergedFields = fields
+			local mergedFields = config.fields
 			if childFields then
-				mergedFields = if fields then table.clone(fields) else {}
+				mergedFields = if config.fields then table.clone(config.fields) else {}
 				for key, value in childFields do
 					mergedFields[key] = value
 				end

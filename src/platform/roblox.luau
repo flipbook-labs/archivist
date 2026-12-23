@@ -18,7 +18,7 @@ local function identity(text: string): string
 	return text
 end
 
-local function jsonEncode(value: any): string
+local function jsonEncode(value: unknown): string
 	return HttpService:JSONEncode(value)
 end
 
@@ -60,11 +60,13 @@ local platform: types.Platform = {
 		task.defer(callback)
 	end,
 	holdForFlush = function(flush)
-		-- Roblox has no process to hold open and nothing to unregister, so this
-		-- is best-effort: bind `flush` to DataModel close where available
-		-- (`game:BindToClose` is server-only; plugins and clients skip it).
-		-- Batches on Roblox flush every defer cycle regardless, so little is
-		-- ever pending at shutdown.
+		--[[
+			Roblox has no process to hold open and nothing to unregister, so this
+			is best-effort: bind `flush` to DataModel close where available
+			(`game:BindToClose` is server-only; plugins and clients skip it).
+			Batches on Roblox flush every defer cycle regardless, so little is
+			ever pending at shutdown.
+		]]
 		if not boundFlushes[flush] and typeof(game) == "Instance" then
 			boundFlushes[flush] = true
 			pcall(function()

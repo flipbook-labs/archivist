@@ -5,23 +5,33 @@ local LogLevel = require("@root/core/LogLevel")
 local LogRecord = require("@root/core/LogRecord")
 local createCallbackSink = require("@root/sinks/createCallbackSink")
 
-local function record(message: string): LogRecord.LogRecord
-	return {
-		timestamp = 0,
-		level = LogLevel.Info,
-		name = "test",
-		args = table.pack(message),
-	}
-end
-
 test.suite("CallbackSink", function(suite)
 	suite:case("invokes the callback once per record, even for batches", function()
-		local received: { string } = {}
-		local sink = createCallbackSink(function(r)
-			table.insert(received, r.args[1])
+		local received: { unknown } = {}
+		local sink = createCallbackSink(function(record)
+			table.insert(received, record.args[1])
 		end)
 
-		sink.write({ record("one"), record("two"), record("three") })
+		sink.write({
+			{
+				timestamp = 0,
+				level = LogLevel.Info,
+				name = "test",
+				args = table.pack("one"),
+			},
+			{
+				timestamp = 0,
+				level = LogLevel.Info,
+				name = "test",
+				args = table.pack("two"),
+			},
+			{
+				timestamp = 0,
+				level = LogLevel.Info,
+				name = "test",
+				args = table.pack("three"),
+			},
+		})
 
 		expect.eq(#received, 3)
 		expect.eq(received[1], "one")
@@ -30,11 +40,18 @@ test.suite("CallbackSink", function(suite)
 
 	suite:case("hands over the raw record, not a formatted string", function()
 		local captured: LogRecord.LogRecord? = nil
-		local sink = createCallbackSink(function(r)
-			captured = r
+		local sink = createCallbackSink(function(record)
+			captured = record
 		end)
 
-		sink.write({ record("raw") })
+		sink.write({
+			{
+				timestamp = 0,
+				level = LogLevel.Info,
+				name = "test",
+				args = table.pack("raw"),
+			},
+		})
 
 		assert(captured ~= nil, "callback should have captured a record")
 		expect.eq(captured.level, LogLevel.Info)

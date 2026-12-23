@@ -9,7 +9,7 @@
 	that token first, which replaces any token `wally login` saved before.
 	Otherwise it uses the saved one.
 ]]
-local cli = require("@lpm/batteries@v1.0.1-nightly.20261115/cli")
+local cli = require("@lpm/batteries@v1.0.1-nightly.20261219/cli")
 local process = require("@std/process")
 
 local run = require("./lib/run")

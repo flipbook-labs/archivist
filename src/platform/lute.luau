@@ -9,9 +9,9 @@
 local fs = require("@std/fs")
 local io = require("@std/io")
 local json = require("@std/json")
-local pp = require("@lpm/batteries@v1.0.1-nightly.20261115/pp")
+local pp = require("@lpm/batteries@v1.0.1-nightly.20261219/pp")
 local process = require("@std/process")
-local richterm = require("@lpm/batteries@v1.0.1-nightly.20261115/richterm")
+local richterm = require("@lpm/batteries@v1.0.1-nightly.20261219/richterm")
 local task = require("@std/task")
 
 local types = require("@root/platform/types")
@@ -59,17 +59,19 @@ local platform: types.Platform = {
 		return tostring(value)
 	end,
 	jsonEncode = function(value)
-		return json.serialize(value)
+		return json.serialize(value :: json.Value)
 	end,
 	defer = function(callback)
 		task.defer(callback)
 	end,
 	holdForFlush = function(flush)
-		-- `process.onSignal` suppresses the default terminate behavior, so exit
-		-- manually after flushing. 130/143 are the conventional exit codes for
-		-- SIGINT/SIGTERM. The live handles also keep the event loop open, which
-		-- is exactly the hold semantics we want, and why they must be closed
-		-- once the batch drains.
+		--[[
+			`process.onSignal` suppresses the default terminate behavior, so exit
+			manually after flushing. 130/143 are the conventional exit codes for
+			SIGINT/SIGTERM. The live handles also keep the event loop open, which
+			is exactly the hold semantics we want, and why they must be closed
+			once the batch drains.
+		]]
 		local sigint = process.onSignal("SIGINT", function()
 			flush()
 			process.exit(130)

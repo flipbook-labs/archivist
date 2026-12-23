@@ -14,7 +14,7 @@
 ]]
 
 local json = require("@std/json")
-local pp = require("@lpm/batteries@v1.0.1-nightly.20261115/pp")
+local pp = require("@lpm/batteries@v1.0.1-nightly.20261219/pp")
 
 local types = require("@root/platform/types")
 
@@ -84,7 +84,7 @@ local function createFakePlatform(): FakePlatform
 			return tostring(value)
 		end,
 		jsonEncode = function(value)
-			return json.serialize(value)
+			return json.serialize(value :: json.Value)
 		end,
 		defer = function(callback)
 			table.insert(deferred, callback)

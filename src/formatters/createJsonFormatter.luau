@@ -39,7 +39,7 @@ local function createJsonFormatter(platform: types.Platform, options: JsonFormat
 			messageParts[index] = tostring(arg)
 		end
 
-		local payload: { [string]: any } = {
+		local payload: { [string]: unknown } = {
 			timestamp = record.timestamp,
 			level = record.level,
 			name = record.name,

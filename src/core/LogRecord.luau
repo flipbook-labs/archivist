@@ -9,7 +9,7 @@ local types = require("@root/platform/types")
 
 -- The result of `table.pack(...)`: the log call's arguments plus their count
 -- (`n` matters because the varargs may contain nils).
-export type PackedArgs = { n: number, [number]: any }
+export type PackedArgs = { n: number, read [number]: unknown }
 
 export type LogRecord = {
 	-- Wall-clock seconds since the Unix epoch, captured at the call site.

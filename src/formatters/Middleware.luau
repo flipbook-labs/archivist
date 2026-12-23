@@ -5,9 +5,9 @@ export type FormatContext = {
 	record: LogRecord.LogRecord,
 	platform: types.Platform,
 	color: boolean,
-	style: (types.Styler) -> types.Styler,
+	style: (styler: types.Styler) -> types.Styler,
 }
 
-export type Middleware = (string, FormatContext) -> string
+export type Middleware = (line: string, context: FormatContext) -> string
 
 return {}

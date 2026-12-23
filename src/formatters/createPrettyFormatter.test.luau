@@ -2,30 +2,22 @@ local expect = require("@std/test/assert")
 local test = require("@std/test")
 
 local LogLevel = require("@root/core/LogLevel")
-local LogRecord = require("@root/core/LogRecord")
 local createFakePlatform = require("@root/testing/createFakePlatform")
 local createPrettyFormatter = require("@root/formatters/createPrettyFormatter")
-
-local function record(overrides: {
-	level: LogLevel.LogLevel?,
-	args: LogRecord.PackedArgs?,
-	fields: { [string]: unknown }?,
-}): LogRecord.LogRecord
-	return {
-		timestamp = 1750000000,
-		level = overrides.level or LogLevel.Info,
-		name = "test",
-		args = overrides.args or table.pack("hello"),
-		fields = overrides.fields,
-	}
-end
 
 test.suite("PrettyFormatter", function(suite)
 	suite:case("renders the level and message without decorations by default", function()
 		local fake = createFakePlatform()
 		local formatter = createPrettyFormatter(fake.platform)
 
-		expect.eq(formatter.format(record({})), "[info] hello")
+		local line = formatter.format({
+			timestamp = 1750000000,
+			level = LogLevel.Info,
+			name = "test",
+			args = table.pack("hello"),
+		})
+
+		expect.eq(line, "[info] hello")
 	end)
 
 	suite:case("applies middleware in order", function()
@@ -41,7 +33,14 @@ test.suite("PrettyFormatter", function(suite)
 			},
 		})
 
-		expect.eq(formatter.format(record({})), "before [info] hello after")
+		local line = formatter.format({
+			timestamp = 1750000000,
+			level = LogLevel.Info,
+			name = "test",
+			args = table.pack("hello"),
+		})
+
+		expect.eq(line, "before [info] hello after")
 	end)
 
 	suite:case("gives middleware the record and color-aware styles", function()
@@ -56,14 +55,26 @@ test.suite("PrettyFormatter", function(suite)
 			},
 		})
 
-		expect.eq(formatter.format(record({ level = LogLevel.Err })), "<dim>[test]</dim> <err>[err]</err> hello")
+		local line = formatter.format({
+			timestamp = 1750000000,
+			level = LogLevel.Err,
+			name = "test",
+			args = table.pack("hello"),
+		})
+
+		expect.eq(line, "<dim>[test]</dim> <err>[err]</err> hello")
 	end)
 
 	suite:case("joins varargs with spaces, including non-strings", function()
 		local fake = createFakePlatform()
 		local formatter = createPrettyFormatter(fake.platform)
 
-		local line = formatter.format(record({ args = table.pack("loaded", 3, true) }))
+		local line = formatter.format({
+			timestamp = 1750000000,
+			level = LogLevel.Info,
+			name = "test",
+			args = table.pack("loaded", 3, true),
+		})
 
 		expect.eq(line, "[info] loaded 3 true")
 	end)
@@ -72,7 +83,12 @@ test.suite("PrettyFormatter", function(suite)
 		local fake = createFakePlatform()
 		local formatter = createPrettyFormatter(fake.platform)
 
-		local line = formatter.format(record({ args = table.pack("value:", nil) }))
+		local line = formatter.format({
+			timestamp = 1750000000,
+			level = LogLevel.Info,
+			name = "test",
+			args = table.pack("value:", nil),
+		})
 
 		expect.eq(line, "[info] value: nil")
 	end)
@@ -81,7 +97,12 @@ test.suite("PrettyFormatter", function(suite)
 		local fake = createFakePlatform()
 		local formatter = createPrettyFormatter(fake.platform)
 
-		local line = formatter.format(record({ args = table.pack({ port = 8080 }) }))
+		local line = formatter.format({
+			timestamp = 1750000000,
+			level = LogLevel.Info,
+			name = "test",
+			args = table.pack({ port = 8080 }),
+		})
 
 		expect.strContains(line, "port = 8080")
 	end)
@@ -90,7 +111,13 @@ test.suite("PrettyFormatter", function(suite)
 		local fake = createFakePlatform()
 		local formatter = createPrettyFormatter(fake.platform)
 
-		local line = formatter.format(record({ fields = { requestId = "abc" } }))
+		local line = formatter.format({
+			timestamp = 1750000000,
+			level = LogLevel.Info,
+			name = "test",
+			args = table.pack("hello"),
+			fields = { requestId = "abc" },
+		})
 
 		expect.strContains(line, 'requestId = "abc"')
 	end)
@@ -101,15 +128,37 @@ test.suite("PrettyFormatter", function(suite)
 		local colored = createPrettyFormatter(fake.platform, { color = true })
 
 		-- The fake platform's color is false, so styling defaults off.
-		expect.never.strContains(plain.format(record({})), "<info>")
-		expect.strContains(colored.format(record({ level = LogLevel.Err })), "<err>[err]</err>")
+		expect.never.strContains(
+			plain.format({
+				timestamp = 1750000000,
+				level = LogLevel.Info,
+				name = "test",
+				args = table.pack("hello"),
+			}),
+			"<info>"
+		)
+		expect.strContains(
+			colored.format({
+				timestamp = 1750000000,
+				level = LogLevel.Err,
+				name = "test",
+				args = table.pack("hello"),
+			}),
+			"<err>[err]</err>"
+		)
 	end)
 
 	suite:case("dims fields when color is on", function()
 		local fake = createFakePlatform()
 		local formatter = createPrettyFormatter(fake.platform, { color = true })
 
-		local line = formatter.format(record({ fields = { a = 1 } }))
+		local line = formatter.format({
+			timestamp = 1750000000,
+			level = LogLevel.Info,
+			name = "test",
+			args = table.pack("hello"),
+			fields = { a = 1 },
+		})
 
 		expect.strContains(line, "<dim>{")
 	end)

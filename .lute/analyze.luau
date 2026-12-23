@@ -1,12 +1,14 @@
--- Type-checks both flavors of the library with luau-lsp:
---
--- 1. Lute flavor: `src` and `.lute` against Lute's typedefs. Skips
---    `platform/roblox.luau`, which uses Roblox globals that only exist in the
---    other flavor.
--- 2. Roblox flavor: the built `dist` tree against Roblox global types, with a
---    rojo sourcemap for require resolution. Requires `lute run build` first.
---
--- Run with: lute run analyze
+--[[
+	Type-checks both flavors of the library with luau-lsp:
+
+	1. Lute flavor: `src` and `.lute` against Lute's typedefs. Skips
+	   `platform/roblox.luau`, which uses Roblox globals that only exist in the
+	   other flavor.
+	2. Roblox flavor: the built `dist` tree against Roblox global types, with a
+	   rojo sourcemap for require resolution. Requires `lute run build` first.
+
+	Run with: lute run analyze
+]]
 local fs = require("@std/fs")
 local path = require("@std/path")
 local system = require("@std/system")
@@ -43,7 +45,13 @@ if not fs.exists(project.BUILD_PATH) then
 	error("missing build")
 end
 
-run({ "rojo", "sourcemap", "default.project.json", "-o", project.SOURCEMAP_PATH })
+run({
+	"rojo",
+	"sourcemap",
+	"default.project.json",
+	"-o",
+	project.SOURCEMAP_PATH,
+})
 
 run({
 	"luau-lsp",
