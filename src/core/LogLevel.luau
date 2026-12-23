@@ -5,16 +5,22 @@
 	A record is emitted when its severity is >= the logger's minimum level.
 ]]
 
-local types = require("@root/platform/types")
+export type LogLevel = "Trace" | "Debug" | "Info" | "Warn" | "Err"
 
-export type LogLevel = types.LogLevel
-
-local LogLevel = {
+local LEVELS = table.freeze({
 	Trace = "Trace" :: "Trace",
 	Debug = "Debug" :: "Debug",
 	Info = "Info" :: "Info",
 	Warn = "Warn" :: "Warn",
 	Err = "Err" :: "Err",
+})
+
+local LogLevel = {
+	Trace = LEVELS.Trace,
+	Debug = LEVELS.Debug,
+	Info = LEVELS.Info,
+	Warn = LEVELS.Warn,
+	Err = LEVELS.Err,
 }
 
 local ORDER: { [LogLevel]: number } = {

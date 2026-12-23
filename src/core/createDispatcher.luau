@@ -72,10 +72,12 @@ local function createDispatcher(platform: types.Platform): Dispatcher
 			end
 		end
 
-		-- Release the hold only after every sink has been written. On Lute the
-		-- hold is the live SIGINT/SIGTERM handles, so keeping them open across the
-		-- write phase means an interrupt mid-flush still drains the batch instead
-		-- of dropping it.
+		--[[
+			Release the hold only after every sink has been written. On Lute the
+			hold is the live SIGINT/SIGTERM handles, so keeping them open across the
+			write phase means an interrupt mid-flush still drains the batch instead
+			of dropping it.
+		]]
 		if releaseHold then
 			local release = releaseHold
 			releaseHold = nil

@@ -73,8 +73,8 @@ local function resolveLevel(options: CreateLoggerOptions?): LogLevel
 
 	-- Flipbook configures its plugin build via `_G.LOG_LEVEL`; honoring it keeps
 	-- Archivist a drop-in there. Roblox has no process environment to read instead.
-	-- selene: allow(global_usage)
-	local globalLevel = (_G :: any).LOG_LEVEL
+	-- lute-lint-ignore(global_usage)
+	local globalLevel = (_G :: { [string]: unknown }).LOG_LEVEL
 	if type(globalLevel) == "string" then
 		local coerced = LogLevel.coerce(globalLevel)
 		if coerced then
@@ -88,7 +88,7 @@ end
 -- Fills in the defaults an un-configured logger needs: a console sink, dev mode,
 -- and a resolved level.
 local function resolveConfig(options: CreateLoggerOptions?): createLogger.LoggerConfig
-	local sinks
+	local sinks: { Sink }
 	if options and options.sinks then
 		sinks = options.sinks
 	else
@@ -123,7 +123,7 @@ return {
 	createConsoleSink = function(options: createConsoleSink.ConsoleSinkOptions?): Sink
 		return createConsoleSink(platform, options)
 	end,
-	createCallbackSink = function(callback: (LogRecord) -> ()): Sink
+	createCallbackSink = function(callback: (record: LogRecord) -> ()): Sink
 		return createCallbackSink(callback)
 	end,
 	createFileSink = function(options: createFileSink.FileSinkOptions): Sink

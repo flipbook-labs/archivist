@@ -21,8 +21,8 @@ export type FileSinkOptions = {
 }
 
 local function createFileSink(platform: types.Platform, options: FileSinkOptions): Sink.Sink
-	local openAppendable = platform.openAppendable
-	assert(openAppendable ~= nil, "FileSink is not supported on this runtime: it has no filesystem")
+	local openAppendable =
+		assert(platform.openAppendable, "FileSink is not supported on this runtime: it has no filesystem")
 
 	local formatter = if options.formatter then options.formatter else createJsonFormatter(platform)
 	local handle: types.AppendHandle? = nil

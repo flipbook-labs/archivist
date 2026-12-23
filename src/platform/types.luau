@@ -7,7 +7,9 @@
 	`@lute/*` or Roblox globals directly.
 ]]
 
-export type LogLevel = "Trace" | "Debug" | "Info" | "Warn" | "Err"
+local LogLevel = require("@root/core/LogLevel")
+
+export type LogLevel = LogLevel.LogLevel
 
 -- A handle to a file opened for appending; see `Platform.openAppendable`.
 export type AppendHandle = {
@@ -42,18 +44,20 @@ export type Platform = {
 	styles: Styles,
 	-- Renders an arbitrary value for human reading; tables are pretty-printed
 	-- (Lute: batteries pp; Roblox: HttpService:JSONEncode with tostring fallback).
-	inspect: (value: any) -> string,
+	inspect: (value: unknown) -> string,
 	-- Encodes a value as JSON (Lute: @std/json; Roblox: HttpService). Throws on
 	-- unencodable input, so callers pcall and fall back.
-	jsonEncode: (value: any) -> string,
+	jsonEncode: (value: unknown) -> string,
 	-- Schedules `callback` to run soon, after the current execution finishes
 	-- (Lute/Roblox `task.defer`). Used to coalesce batched log writes.
 	defer: (callback: () -> ()) -> (),
-	-- Called while batched records are pending: `flush` must run if the process
-	-- is about to terminate (interrupt, shutdown). Returns a release function
-	-- the caller invokes once the pending batch has drained. On Lute the
-	-- registered signal handles hold the event loop open, so releasing promptly
-	-- is what lets the process exit naturally.
+	--[[
+		Called while batched records are pending: `flush` must run if the process
+		is about to terminate (interrupt, shutdown). Returns a release function
+		the caller invokes once the pending batch has drained. On Lute the
+		registered signal handles hold the event loop open, so releasing promptly
+		is what lets the process exit naturally.
+	]]
 	holdForFlush: (flush: () -> ()) -> () -> (),
 	-- Opens `path` for appending (creating it if absent). Absent on runtimes
 	-- with no filesystem (Roblox), so capability-probe before use.

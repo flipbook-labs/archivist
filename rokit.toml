@@ -1,9 +1,8 @@
 [tools]
 darklua = "seaofvoices/darklua@0.19.0"
-luau-lsp = "JohnnyMorganz/luau-lsp@1.68.1"
-lute = "luau-lang/lute@1.0.1-nightly.20261117"
-rojo = "rojo-rbx/rojo@7.6.1"
-selene = "Kampfkarren/selene@0.31.0"
-stylua = "JohnnyMorganz/StyLua@2.5.2"
+luau-lsp = "JohnnyMorganz/luau-lsp@1.71.0"
+lute = "luau-lang/lute@1.0.1-nightly.20261219"
+rojo = "rojo-rbx/rojo@7.7.0"
+stylua = "JohnnyMorganz/StyLua@2.7.0"
 wally = "UpliftGames/wally@0.3.2"
 wally-package-types = "JohnnyMorganz/wally-package-types@1.6.2"

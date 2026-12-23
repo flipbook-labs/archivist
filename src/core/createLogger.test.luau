@@ -12,7 +12,7 @@ local createTransportSink = require("@root/sinks/createTransportSink")
 local function createTestLogger(config: {
 	level: LogLevel.LogLevel?,
 	mode: LogMode.LogMode?,
-	fields: { [string]: any }?,
+	fields: { [string]: unknown }?,
 })
 	local fake = createFakePlatform()
 	local dispatcher = createDispatcher(fake.platform)
@@ -76,7 +76,7 @@ test.suite("Logger records", function(suite)
 
 		logger.info("hello")
 
-		expect.eq(capture.records[1].fields :: any, { requestId = "abc" })
+		expect.eq(capture.records[1].fields, { requestId = "abc" })
 	end)
 end)
 
@@ -94,7 +94,7 @@ test.suite("Logger children", function(suite)
 
 		logger.child(nil, { b = 2, c = 3 }).info("hello")
 
-		expect.eq(capture.records[1].fields :: any, { a = 1, b = 2, c = 3 })
+		expect.eq(capture.records[1].fields, { a = 1, b = 2, c = 3 })
 	end)
 
 	suite:case("does not leak sinks added to the child back to the parent", function()

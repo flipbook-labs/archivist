@@ -1,5 +1,6 @@
 -- Lints and format-checks the repo.
 -- Run with: lute run lint
+local CodeQuality = require("@lpm/code-quality@v0.11.0")
 local fs = require("@std/fs")
 local process = require("@std/process")
 
@@ -59,7 +60,7 @@ local function checkDistHygiene()
 	end
 end
 
-run({ "selene", table.unpack(project.FOLDERS_TO_LINT) })
+CodeQuality.lint(project.FOLDERS_TO_LINT)
 
 run({ "stylua", "--check", table.unpack(project.FOLDERS_TO_LINT) })
 

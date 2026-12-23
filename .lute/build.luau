@@ -1,17 +1,19 @@
--- Builds the Roblox distribution.
---
--- darklua locates each file in the Roblox tree by looking its own path up in the
--- sourcemap, so the sourcemap and the processed tree must be the same (`src`).
--- We therefore transpile `src` as-is and then post-process `dist` to realise the
--- platform seam: drop the Lute-only module and point `platform/init` at the
--- Roblox implementation. darklua warns about the unresolved `@std` and `@lpm`
--- requires in `platform/lute.luau`, the specs and the test helpers while
--- processing; those files are deleted immediately after, so nothing broken
--- reaches the shipped model.
---
---   src ──darklua──▶ dist ──(swap seam, drop lute and tests)──▶ rojo ──▶ Archivist.rbxm
---
--- Run with: lute run build
+--[[
+	Builds the Roblox distribution.
+
+	darklua locates each file in the Roblox tree by looking its own path up in the
+	sourcemap, so the sourcemap and the processed tree must be the same (`src`).
+	We therefore transpile `src` as-is and then post-process `dist` to realise the
+	platform seam: drop the Lute-only module and point `platform/init` at the
+	Roblox implementation. darklua warns about the unresolved `@std` and `@lpm`
+	requires in `platform/lute.luau`, the specs and the test helpers while
+	processing; those files are deleted immediately after, so nothing broken
+	reaches the shipped model.
+
+	  src ──darklua──▶ dist ──(swap seam, drop lute and tests)──▶ rojo ──▶ Archivist.rbxm
+
+	Run with: lute run build
+]]
 local fs = require("@std/fs")
 
 local run = require("./lib/run")
@@ -25,8 +27,19 @@ end
 
 -- 2. Sourcemap + transpile the real source tree (so `@root` and file locations
 --    resolve consistently).
-run({ "rojo", "sourcemap", project.ROJO_BUILD_PROJECT, "-o", project.DARKLUA_SOURCEMAP_PATH })
-run({ "darklua", "process", project.SOURCE_PATH, project.BUILD_PATH })
+run({
+	"rojo",
+	"sourcemap",
+	project.ROJO_BUILD_PROJECT,
+	"-o",
+	project.DARKLUA_SOURCEMAP_PATH,
+})
+run({
+	"darklua",
+	"process",
+	project.SOURCE_PATH,
+	project.BUILD_PATH,
+})
 
 -- 3. Realise the platform seam for Roblox. Post-darklua the tree uses Roblox
 --    require syntax, so the swapped seam references its sibling directly.
@@ -45,6 +58,12 @@ end
 fs.removeDirectory(`{project.BUILD_PATH}/testing`, { recursive = true })
 
 -- 5. Package the Roblox model.
-run({ "rojo", "build", "default.project.json", "-o", project.MODEL_FILENAME })
+run({
+	"rojo",
+	"build",
+	"default.project.json",
+	"-o",
+	project.MODEL_FILENAME,
+})
 
 print(`built {project.MODEL_FILENAME}`)
