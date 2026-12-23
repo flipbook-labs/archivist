@@ -70,13 +70,14 @@ local logger = Archivist.createLogger("App", {
 })
 ```
 
+- `createConsoleSink({ formatter })` writes to stdout on Lute, and emits structured records through `LogService:GetLogger` on Roblox with native severity, logger hierarchy, and `fields` as expandable context. On Roblox builds without `LogService:GetLogger`, it falls back to `print` and `warn`.
 - `createCallbackSink(callback)` calls `callback` with each record, one at a time, even in prod mode.
 - `createFileSink({ path })` appends one JSON object per line to a file. It is Lute only, and it errors on Roblox.
 - `createTransportSink({ batchSize, send })` buffers records and calls `send` with each batch. `batchSize` defaults to 50. `send` uses your own HTTP client.
 
 ## Formatters
 
-The console sink formats each record as `[level] message`. The built-in middleware adds logger names or timestamps to that line:
+On Lute, the console sink formats each record as `[level] message`. On Roblox, the default console sink passes only the message arguments to `LogService:GetLogger` and prefixes `[trace]` and `[debug]`, so native severity, logger path, and `fields` are not repeated in the text. Built-in middleware adds logger names or timestamps, and overrides the default message text on both runtimes:
 
 ```luau
 local logger = Archivist.createLogger("MyModule", {

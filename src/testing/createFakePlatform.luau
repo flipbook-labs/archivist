@@ -24,10 +24,25 @@ local function marker(name: string): types.Styler
 	end
 end
 
+export type StructuredEntry = {
+	level: types.LogLevel,
+	name: string,
+	message: string,
+	fields: { [string]: unknown }?,
+}
+
+export type FakePlatformOptions = {
+	-- When true, exposes `platform.writeStructured` and records accepted calls
+	-- in `structured`. Defaults to false so `platform.writeStructured` is nil
+	-- unless a test opts in.
+	isStructured: boolean?,
+}
+
 export type FakePlatform = {
 	platform: types.Platform,
 	written: { string },
 	warned: { string },
+	structured: { StructuredEntry },
 	env: { [string]: string },
 	-- In-memory filesystem backing `openAppendable`: path -> appended chunks.
 	files: { [string]: { string } },
@@ -40,11 +55,23 @@ export type FakePlatform = {
 	-- Runs and clears every captured defer callback; returns how many ran.
 	runDeferred: () -> number,
 	setNow: (timestamp: number) -> (),
+	-- Controls whether `platform.writeStructured` accepts or rejects records
+	-- when `isStructured` is true. Returning false omits the call from
+	-- `structured`. Pass nil to accept all calls.
+	setStructuredHandler: (
+		handler: ((
+			level: types.LogLevel,
+			name: string,
+			message: string,
+			fields: { [string]: unknown }?
+		) -> boolean)?
+	) -> (),
 }
 
-local function createFakePlatform(): FakePlatform
+local function createFakePlatform(options: FakePlatformOptions?): FakePlatform
 	local written: { string } = {}
 	local warned: { string } = {}
+	local structured: { StructuredEntry } = {}
 	local env: { [string]: string } = {}
 	local files: { [string]: { string } } = {}
 	local closedFiles: { [string]: boolean } = {}
@@ -52,6 +79,27 @@ local function createFakePlatform(): FakePlatform
 	local released = 0
 	local deferred: { () -> () } = {}
 	local now = 1750000000
+	local structuredHandler: ((level: types.LogLevel, name: string, message: string, fields: { [string]: unknown }?) -> boolean)? =
+		nil
+
+	local writeStructured: ((level: types.LogLevel, name: string, message: string, fields: { [string]: unknown }?) -> boolean)? = if options
+			and options.isStructured
+		then function(level, name, message, fields)
+			if structuredHandler then
+				local isAccepted = structuredHandler(level, name, message, fields)
+				if not isAccepted then
+					return false
+				end
+			end
+			table.insert(structured, {
+				level = level,
+				name = name,
+				message = message,
+				fields = fields,
+			})
+			return true
+		end
+		else nil
 
 	local platform: types.Platform = {
 		write = function(line)
@@ -107,12 +155,14 @@ local function createFakePlatform(): FakePlatform
 				end,
 			}
 		end,
+		writeStructured = writeStructured,
 	}
 
 	local fake: FakePlatform = {
 		platform = platform,
 		written = written,
 		warned = warned,
+		structured = structured,
 		env = env,
 		files = files,
 		closedFiles = closedFiles,
@@ -130,6 +180,9 @@ local function createFakePlatform(): FakePlatform
 		end,
 		setNow = function(timestamp: number)
 			now = timestamp
+		end,
+		setStructuredHandler = function(handler)
+			structuredHandler = handler
 		end,
 	}
 

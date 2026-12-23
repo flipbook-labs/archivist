@@ -1,12 +1,18 @@
 --[[
-	Writes records to the runtime's console: stdout on Lute, the Output window
-	on Roblox. `trace`/`debug`/`info` go through `platform.write` (print);
-	`warn`/`err` go through `platform.warn`.
+	Writes records to the runtime's console: stdout on Lute, or the Output
+	window and Developer Console on Roblox.
 
-	Batches are written with one platform call per contiguous run of records on
-	the same stream, so a 100-record batch costs a handful of `print`s rather
-	than 100. `print`/`warn` are expensive, which is the whole point of prod
-	mode.
+	When the platform provides `writeStructured`, each record is emitted
+	individually with its logger path, native severity, and structured `fields`.
+	Without a custom formatter, the message contains only the inspected
+	arguments, plus a `[trace]` or `[debug]` prefix because both levels map to
+	Roblox's `Logger:Output` (`Enum.MessageType.MessageOutput`). Records refused
+	by `writeStructured` fall back to `platform.write` or `platform.warn`.
+
+	On platforms without `writeStructured`, `trace`/`debug`/`info` go through
+	`platform.write` and `warn`/`err` go through `platform.warn`. Because each
+	`print` or `warn` call is expensive, batched records are joined into one
+	platform call per contiguous run on the same stream.
 ]]
 
 local Formatter = require("@root/core/Formatter")
@@ -17,7 +23,10 @@ local createPrettyFormatter = require("@root/formatters/createPrettyFormatter")
 local types = require("@root/platform/types")
 
 export type ConsoleSinkOptions = {
-	-- Defaults to a PrettyFormatter colored per the platform's capability.
+	-- Overrides default message rendering. Without `writeStructured`, this
+	-- defaults to a PrettyFormatter. With `writeStructured`, omitting it
+	-- renders arguments only (with `[trace]` or `[debug]` prefixes) so native
+	-- severity, logger path, and fields are not duplicated.
 	formatter: Formatter.Formatter?,
 }
 
@@ -25,10 +34,43 @@ local function isWarnStream(record: LogRecord.LogRecord): boolean
 	return record.level == LogLevel.Warn or record.level == LogLevel.Err
 end
 
+local function formatStructuredMessage(platform: types.Platform, record: LogRecord.LogRecord): string
+	local parts: { string } = {}
+	if record.level == LogLevel.Trace or record.level == LogLevel.Debug then
+		table.insert(parts, `[{record.level:lower()}]`)
+	end
+	for index = 1, record.args.n do
+		table.insert(parts, platform.inspect(record.args[index]))
+	end
+	return table.concat(parts, " ")
+end
+
 local function createConsoleSink(platform: types.Platform, options: ConsoleSinkOptions?): Sink.Sink
-	local formatter = if options and options.formatter then options.formatter else createPrettyFormatter(platform)
+	local customFormatter = if options then options.formatter else nil
+	local fallbackFormatter = if customFormatter then customFormatter else createPrettyFormatter(platform)
 
 	local function write(records: { LogRecord.LogRecord })
+		local writeStructured = platform.writeStructured
+		if writeStructured then
+			local explicitFormatter = customFormatter
+			for _, record in records do
+				local message = if explicitFormatter
+					then explicitFormatter.format(record)
+					else formatStructuredMessage(platform, record)
+
+				local isWritten = writeStructured(record.level, record.name, message, record.fields)
+				if not isWritten then
+					local line = fallbackFormatter.format(record)
+					if isWarnStream(record) then
+						platform.warn(line)
+					else
+						platform.write(line)
+					end
+				end
+			end
+			return
+		end
+
 		local runLines: { string } = {}
 		local runIsWarn: boolean? = nil
 
@@ -51,7 +93,7 @@ local function createConsoleSink(platform: types.Platform, options: ConsoleSinkO
 				flushRun()
 			end
 			runIsWarn = wantsWarn
-			table.insert(runLines, formatter.format(record))
+			table.insert(runLines, fallbackFormatter.format(record))
 		end
 
 		flushRun()
